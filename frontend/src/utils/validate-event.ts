@@ -1,7 +1,7 @@
 // Ahmad Alrifai — 2121032805
-import type { CampusEvent } from "../types/campus-event";
+import type { EventPayload } from "../types/campus-event";
 
-export type EventFormData = Omit<CampusEvent, "id">;
+export type EventFormData = EventPayload;
 
 export function validateEvent(data: EventFormData) {
     const errors: Record<string, string> = {};

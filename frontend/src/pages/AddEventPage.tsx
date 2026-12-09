@@ -8,8 +8,8 @@ export default function AddEventPage() {
     const { addEvent } = useEvents();
     const navigate = useNavigate();
 
-    const handleSubmit = (data: EventFormData) => {
-        addEvent(data);
+    const handleSubmit = async (data: EventFormData) => {
+        await addEvent(data);
         navigate("/admin");
     };
 

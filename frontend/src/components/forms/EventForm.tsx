@@ -1,12 +1,12 @@
 // Ahmad Alrifai — 2121032805
 import React, { useState } from "react";
-import { categories } from "../../data/events";
-import type { Category } from "../../types/campus-event";
+import { getApiErrorMessage } from "../../api/client";
+import { categories, type Category } from "../../types/campus-event";
 import { validateEvent, type EventFormData } from "../../utils/validate-event";
 
 interface EventFormProps {
     initialData?: EventFormData;
-    onSubmit: (data: EventFormData) => void;
+    onSubmit: (data: EventFormData) => Promise<void> | void;
     submitText: string;
 }
 
@@ -23,34 +23,63 @@ const emptyForm: EventFormData = {
 export default function EventForm({ initialData = emptyForm, onSubmit, submitText }: EventFormProps) {
     const [formData, setFormData] = useState<EventFormData>(initialData);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [apiError, setApiError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const handleChange = (
+        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    ) => {
         const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
+        setFormData((prev) => ({
+            ...prev,
+            [name]: name === "capacity" ? Number(value) : value,
+        }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newErrors = validateEvent(formData);
+        if (submitting) return;
 
+        const newErrors = validateEvent(formData);
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
             return;
         }
 
         setErrors({});
-        onSubmit(formData);
+        setApiError("");
+        setSubmitting(true);
+
+        try {
+            await onSubmit({
+                ...formData,
+                capacity: Number(formData.capacity),
+            });
+        } catch (err) {
+            setApiError(getApiErrorMessage(err));
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
         <form id="etkinlik-formu" className="form event-form" onSubmit={handleSubmit}>
             <p className="form-hint">Yıldızlı (*) alanlar zorunludur.</p>
 
+            {apiError && (
+                <p role="alert" className="field-error">
+                    {apiError}
+                </p>
+            )}
+
             <div className="form-field">
                 <label htmlFor="title">Etkinlik Adı *</label>
                 <input
-                    id="title" name="title" type="text"
-                    value={formData.title} onChange={handleChange}
+                    id="title"
+                    name="title"
+                    type="text"
+                    value={formData.title}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.title)}
                 />
                 {errors.title && <span className="field-error">{errors.title}</span>}
@@ -59,13 +88,19 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="category">Kategori *</label>
                 <select
-                    id="category" name="category"
-                    value={formData.category} onChange={handleChange}
+                    id="category"
+                    name="category"
+                    value={formData.category}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.category)}
                 >
-                    <option value="" disabled>Seçiniz</option>
+                    <option value="" disabled>
+                        Seçiniz
+                    </option>
                     {categories.map((cat) => (
-                        <option key={cat} value={cat}>{cat}</option>
+                        <option key={cat} value={cat}>
+                            {cat}
+                        </option>
                     ))}
                 </select>
                 {errors.category && <span className="field-error">{errors.category}</span>}
@@ -74,8 +109,11 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="date">Tarih *</label>
                 <input
-                    id="date" name="date" type="date"
-                    value={formData.date} onChange={handleChange}
+                    id="date"
+                    name="date"
+                    type="date"
+                    value={formData.date}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.date)}
                 />
                 {errors.date && <span className="field-error">{errors.date}</span>}
@@ -84,8 +122,11 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="time">Saat *</label>
                 <input
-                    id="time" name="time" type="time"
-                    value={formData.time} onChange={handleChange}
+                    id="time"
+                    name="time"
+                    type="time"
+                    value={formData.time}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.time)}
                 />
                 {errors.time && <span className="field-error">{errors.time}</span>}
@@ -94,8 +135,11 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="location">Yer *</label>
                 <input
-                    id="location" name="location" type="text"
-                    value={formData.location} onChange={handleChange}
+                    id="location"
+                    name="location"
+                    type="text"
+                    value={formData.location}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.location)}
                 />
                 {errors.location && <span className="field-error">{errors.location}</span>}
@@ -104,8 +148,13 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="capacity">Kontenjan (Kişi)</label>
                 <input
-                    id="capacity" name="capacity" type="number" min="1" max="1000"
-                    value={formData.capacity} onChange={handleChange}
+                    id="capacity"
+                    name="capacity"
+                    type="number"
+                    min="1"
+                    max="1000"
+                    value={formData.capacity}
+                    onChange={handleChange}
                     aria-invalid={Boolean(errors.capacity)}
                 />
                 {errors.capacity && <span className="field-error">{errors.capacity}</span>}
@@ -114,12 +163,17 @@ export default function EventForm({ initialData = emptyForm, onSubmit, submitTex
             <div className="form-field">
                 <label htmlFor="description">Açıklama</label>
                 <textarea
-                    id="description" name="description" rows={4}
-                    value={formData.description} onChange={handleChange}
+                    id="description"
+                    name="description"
+                    rows={4}
+                    value={formData.description}
+                    onChange={handleChange}
                 />
             </div>
 
-            <button type="submit">{submitText}</button>
+            <button type="submit" disabled={submitting}>
+                {submitting ? "Gönderiliyor..." : submitText}
+            </button>
         </form>
     );
 }

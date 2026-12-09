@@ -9,7 +9,7 @@ interface EventListProps {
 
 export default function EventList({
                                       events,
-                                      emptyText = "Aramanıza uygun etkinlik bulunamadı.",
+                                      emptyText = "Henüz etkinlik yok.",
                                   }: EventListProps) {
     if (events.length === 0) {
         return <p className="sonuc empty-state">{emptyText}</p>;
@@ -18,7 +18,7 @@ export default function EventList({
     return (
         <section id="etkinlik-listesi" className="event-grid">
             {events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event._id} event={event} />
             ))}
         </section>
     );

@@ -1,5 +1,6 @@
 // Ahmad Alrifai — 2121032805
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate, toISODate } from "../../utils/format-date";
 
@@ -8,18 +9,12 @@ interface EventDetailProps {
 }
 
 export default function EventDetail({ event }: EventDetailProps) {
+    const { user } = useAuth();
+    const isOwner = Boolean(user && user._id === event.owner);
+
     return (
         <article className="event-detail" id="detay">
             <div className="detail-grid">
-                <figure>
-                    <img
-                        src={`/images/${event.id}.svg`}
-                        width={720}
-                        height={480}
-                        alt={`${event.title}: ${formatDate(event.date)}, ${event.time}, ${event.location}.`}
-                    />
-                    <figcaption>{event.title} afişi</figcaption>
-                </figure>
                 <div>
                     <h3>Etkinlik Künyesi</h3>
                     <dl>
@@ -43,11 +38,12 @@ export default function EventDetail({ event }: EventDetailProps) {
                         <Link className="detail-link" to="/events">
                             ← Listeye dön
                         </Link>
-                        <Link className="button-link" to={`/admin/${event.id}/edit`}>
-                            Bu etkinliği güncelle
-                        </Link>
+                        {isOwner && (
+                            <Link className="button-link" to={`/admin/${event._id}/edit`}>
+                                Bu etkinliği güncelle
+                            </Link>
+                        )}
                     </div>
-
                 </div>
             </div>
         </article>
